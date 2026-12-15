@@ -1,0 +1,9 @@
+*.mp3
+*.wav
+*.mp4
+*.m4a
+venv/
+.venv/
+__pycache__/
+ref_images/
+.DS_Store
