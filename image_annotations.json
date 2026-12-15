@@ -1,0 +1,65 @@
+{
+  "timeline_1920_ballygar_0": {
+    "title": "Ballygar Main Street, Co. Galway",
+    "category": "Location",
+    "visual_details": "View of Ballygar town near the River Suck, host to the 1920 North-East Galway IRA Brigade convention.",
+    "custom_image_url": "/home/aman/pop-archive-15/ref_images/custom_timeline_1920_ballygar_0_ballygar.jpg",
+    "updated_at": "2026-12-15 04:36"
+  },
+  "timeline_1920_ballygar_1": {
+    "title": "Irish Volunteers in Green Uniforms & Puttees/Leggings",
+    "category": "Location",
+    "visual_details": "Volunteers wearing green wool service tunics, slouch hats, and wrapped puttees/leather leggings like those seen at Ballygar.",
+    "custom_image_url": "/home/aman/pop-archive-15/ref_images/custom_timeline_1920_ballygar_1_uniform20s.jpg",
+    "updated_at": "2026-12-15 04:39"
+  },
+  "timeline_1920_ballygar_2": {
+    "title": "War of Independence Service Medal (1917–1921)",
+    "category": "Location",
+    "visual_details": "Bronze 'Cogadh na Saoirse' medal with 'Comhrac' (Combat) suspension bar on a black-and-tan ribbon.",
+    "custom_image_url": "/home/aman/pop-archive-15/ref_images/custom_timeline_1920_ballygar_2_Pasted image.png",
+    "updated_at": "2026-12-15 04:40"
+  },
+  "timeline_1916_athenry_1": {
+    "title": "1916 Rising Service Medal (Easter Week)",
+    "category": "Location",
+    "visual_details": "Bronze sunburst medal depicting Cúchulainn at the GPO on a green-and-orange ribbon, awarded to 1916 Volunteers.",
+    "custom_image_url": "/home/aman/pop-archive-15/ref_images/custom_timeline_1916_athenry_1_1916medal.JPG",
+    "updated_at": "2026-12-15 04:42"
+  },
+  "timeline_1829_headstone_1": {
+    "title": "Ahascragh Stone Bridge over the Bunowen River",
+    "category": "Location",
+    "visual_details": "Three-arch cut-limestone bridge leading into Ahascragh village and the old cemetery grounds.",
+    "custom_image_url": "/home/aman/pop-archive-15/ref_images/custom_timeline_1829_headstone_1_ahascragh.jpg",
+    "updated_at": "2026-12-15 04:57"
+  },
+  "showcase_0": {
+    "title": "1916 Rising Service Medal (Easter Week)",
+    "category": "Medal (1916)",
+    "visual_details": "Bronze sunburst medal depicting Cúchulainn at the GPO, suspended from a green-and-orange poplin ribbon.",
+    "custom_image_url": "/home/aman/pop-archive-15/ref_images/custom_showcase_0_1916medal.JPG",
+    "updated_at": "2026-12-15 04:57"
+  },
+  "showcase_1": {
+    "title": "War of Independence Service Medal (1917–1921)",
+    "category": "Medal (1916)",
+    "visual_details": "Circular bronze 'Cogadh na Saoirse' medal featuring an armed Volunteer and 'Comhrac' combat bar on a black-and-tan ribbon.",
+    "custom_image_url": "/home/aman/pop-archive-15/ref_images/custom_showcase_1_ribbon20s.jpg",
+    "updated_at": "2026-12-15 04:58"
+  },
+  "showcase_2": {
+    "title": "Irish Volunteers in Green Tunics & Puttees/Leggings",
+    "category": "Uniform (1916–21)",
+    "visual_details": "Volunteers wearing dark-green wool service tunics, slouch hats, and wrapped puttees/leggings as seen at the 1920 Ballygar convention.",
+    "custom_image_url": "/home/aman/pop-archive-15/ref_images/custom_showcase_2_uniform20s.jpg",
+    "updated_at": "2026-12-15 04:58"
+  },
+  "timeline_1922_civil_war_0": {
+    "title": "Tuam Town Hall & Square, Co. Galway",
+    "category": "Location",
+    "visual_details": "Rebuilt Town Hall in Tuam—burned by Black and Tans in July 1920 and site of the April 1923 Civil War executions.",
+    "custom_image_url": "/home/aman/pop-archive-15/ref_images/custom_timeline_1922_civil_war_0_tuam burning.jpeg",
+    "updated_at": "2026-12-15 05:02"
+  }
+}
