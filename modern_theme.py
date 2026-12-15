@@ -4,22 +4,26 @@ import streamlit as st
 def apply_modern_theme():
     st.markdown("""
     <style>
-    :root{--g:#169B62;--dk:#0B2E22;--gold:#C59B27;--bg:#F6F5F0;--r:18px}
-    .stApp{background:var(--bg)}
-    .hero-banner{background:linear-gradient(135deg,rgba(11,46,34,.96),rgba(30,96,71,.92));
-      backdrop-filter:blur(8px);border:none;border-radius:var(--r);
-      box-shadow:0 20px 50px -20px rgba(11,46,34,.55)}
+    :root{--g:#169B62;--dk:#0B2E22;--gold:#C59B27;--bg:#FAF9F5;--ink:#1C2522;--r:16px}
+    .stApp{background-color:var(--bg);color:var(--ink)}
+    .hero-banner{background:linear-gradient(135deg,#0B2E22 0%,#154734 55%,#1E6047 100%);
+      color:#FFFFFF;border:1.5px solid var(--gold);border-radius:var(--r);
+      box-shadow:0 12px 28px rgba(11,46,34,.18)}
     .timeline-detail-card,.context-banner,.archive-dossier-box,.comment-card,.welcome-strip{
-      border:1px solid rgba(0,0,0,.06)!important;border-radius:var(--r)!important;
-      box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -12px rgba(0,0,0,.12);
-      transition:transform .2s ease,box-shadow .2s ease}
-    .timeline-detail-card:hover,.comment-card:hover{transform:translateY(-2px);
-      box-shadow:0 14px 32px -14px rgba(0,0,0,.2)}
-    button[data-baseweb="tab"]{border-radius:999px!important;margin-right:6px;padding:6px 16px}
-    button[data-baseweb="tab"][aria-selected="true"]{background:var(--dk);color:#fff!important}
+      border-radius:var(--r);
+      box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -12px rgba(0,0,0,.12)}
+    button[data-baseweb="tab"]{border-radius:999px!important;margin-right:6px;padding:6px 14px}
+    button[data-baseweb="tab"][aria-selected="true"]{background:var(--dk)!important;color:#FFFFFF!important}
     div[data-baseweb="tab-highlight"],div[data-baseweb="tab-border"]{display:none}
     .stButton>button{border-radius:999px;border:1px solid var(--gold);transition:all .15s}
-    .stButton>button:hover{background:var(--dk);color:#fff;border-color:var(--dk)}
-    .stImage img{border-radius:14px}
+    .stButton>button:hover{background:var(--dk);color:#FFFFFF;border-color:var(--dk)}
+    .stImage img{border-radius:12px}
+    @media (max-width:768px){
+      .stApp,.stApp [data-testid="stAppViewContainer"],.stApp [data-testid="stMain"]{
+        background-color:#FAF9F5!important;color:#1C2522!important}
+      .stMarkdown,.stMarkdown p,.stMarkdown li,.stMarkdown span,.stMarkdown label,label{
+        color:#1C2522!important}
+      .hero-banner,.hero-banner *{color:#FFFFFF!important}
+    }
     @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
     </style>""", unsafe_allow_html=True)

@@ -875,6 +875,73 @@ st.markdown(
             font-size: 0.88rem;
         }
     }
+
+/* High-Contrast Mobile Text & Color Scheme Enforcement */
+@media (max-width: 768px) {
+    .stApp, .stApp [data-testid="stAppViewContainer"], .stApp [data-testid="stMain"] {
+        background-color: #FAF9F5 !important;
+        color: #1C2522 !important;
+    }
+    .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown span, .stMarkdown label,
+    [data-testid="stText"], .stCaption, label {
+        color: #1C2522 !important;
+        font-size: 0.96rem !important;
+        line-height: 1.5 !important;
+    }
+    h1, h2, h3, h4 {
+        color: #113829 !important;
+        word-break: break-word !important;
+    }
+    .hero-banner, .hero-banner * {
+        color: #FFFFFF !important;
+    }
+    .hero-pill {
+        color: #FEF9C3 !important;
+        background: rgba(11, 46, 34, 0.65) !important;
+    }
+    .welcome-strip, .context-banner, .timeline-detail-card, .comment-card, .dialect-box, .archive-dossier-box {
+        background-color: #FFFFFF !important;
+        color: #1C2522 !important;
+        border-color: #D6D3C9 !important;
+    }
+    .context-banner, .dialect-box {
+        background-color: #FFFDF5 !important;
+    }
+    .timeline-detail-card {
+        background: #F2F9F5 !important;
+    }
+    .image-label-bar {
+        background-color: #F4F3EE !important;
+        color: #1C2522 !important;
+    }
+    .artifact-badge {
+        background-color: #154734 !important;
+        color: #FEF9C3 !important;
+    }
+    .ext-link-btn {
+        background-color: #F8F7F2 !important;
+        color: #113829 !important;
+        border: 1px solid #C59B27 !important;
+    }
+    /* Prevent horizontal overflow on mobile */
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 0.5rem !important;
+    }
+    [data-testid="stHorizontalBlock"] > div {
+        width: 100% !important;
+        min-width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+    div[data-baseweb="tab-list"] {
+        display: flex !important;
+        flex-direction: row !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        gap: 6px !important;
+    }
+}
+
     </style>
     """,
     unsafe_allow_html=True,
@@ -901,6 +968,18 @@ except Exception:
 # DATA: IRISH MILITARY ARCHIVES (MILITARYARCHIVES.IE) PRIMARY SOURCES
 # ---------------------------------------------------------------------------
 MILITARY_ARCHIVES_RECORDS = [
+    {
+        "ref_code": "1916 Local Agitation",
+        "title": "The Moylough Cattle Drive of 1916 (Easter Week Context)",
+        "locations": "Moylough, Mullaghmore, Kilkerrin, Co. Galway",
+        "people": "Local Moylough & Kilkerrin Smallholders / Tenant Agitation",
+        "url": "https://www.galwaydecadeofcommemoration.org/content/places/the-moylough-cattle-drive-of-1916",
+        "summary": "Local commemorative record documenting Easter 1916 cattle-driving and land-division agitation in the Moylough area.",
+        "details": (
+            "Provides local East Galway context around Moylough and neighboring Kilkerrin (home parish of Pat Mannion's "
+            "mother, Margaret Higgins of Coolkeen) during Easter Week 1916, alongside Volunteer mobilization."
+        ),
+    },
     {
         "ref_code": "MSPC Operation Record",
         "title": "Activity in Moylough, County Galway (1916–1923)",
@@ -1659,6 +1738,18 @@ TIMELINE_EVENTS = [
 # DATA: FACT-CHECKING & HISTORICAL VERIFICATION MATRIX
 # ---------------------------------------------------------------------------
 FACT_CHECKS = [
+    {
+        "Claim / Event in Transcript": "Easter 1916 East Galway Mobilization & Local Moylough / Kilkerrin Context",
+        "Speaker's Statement": "Pat Mannion recounts 1916-era mobilization and marches toward Mountbellew alongside family roots in Moylough and Kilkerrin.",
+        "Verification Status": "✅ Contextualized via Galway Decade of Commemoration & MSPC",
+        "Source Code": "Galway Decade of Commemoration (Moylough 1916)",
+        "Source URL": "https://www.galwaydecadeofcommemoration.org/content/places/the-moylough-cattle-drive-of-1916",
+        "Historical Evidence & Primary Sources": (
+            "Easter Week 1916 in East Galway combined Irish Volunteer mobilization with intense local land and "
+            "grazing agitation around Moylough and Kilkerrin, documented in local commemoration records and "
+            "Military Archives pension/activity files."
+        ),
+    },
     {
         "Claim / Event in Transcript": "Attacks on Mountbellew RIC Barracks & Capturing 14 Police Outside a Pub",
         "Speaker's Statement": "North-East Galway IRA captured ~14 RIC/Black and Tans in pairs coming out to a pub, locked them in garages, and later attacked Mountbellew Barracks after knocking on the door asking for 'Constable Kelly'.",

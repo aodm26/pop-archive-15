@@ -50,7 +50,13 @@ CONTEXT = {
         "Military Service Pensions Collection (RO/265)",
         "http://mspcsearch.militaryarchives.ie/docs/files//PDF_Membership/8/RO%2060%20-%20611/MA-MSPC-RO-265.pdf",
     ),
-    "Moylough": (
+        "cattle drive": (
+        "April 1916",
+        "Local land agitation and cattle drives around Moylough and Kilkerrin during Easter 1916, seeking division of grazing land among local smallholders.",
+        "Galway Decade of Commemoration — Moylough Cattle Drive of 1916",
+        "https://www.galwaydecadeofcommemoration.org/content/places/the-moylough-cattle-drive-of-1916",
+    ),
+"Moylough": (
         "1916–1923",
         "Parish and crossroads near Annaghmore; site of IRA road activity and the Moylough graveyard ambush.",
         "Brigade Activity Reports — Activity in Moylough",
