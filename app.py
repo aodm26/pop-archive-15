@@ -1683,18 +1683,7 @@ video_source_mode = st.sidebar.radio(
     index=0,
 )
 
-st.sidebar.markdown("---")
-st.sidebar.markdown("### 🏛️ Irish Primary Sources")
-st.sidebar.markdown(
-    f"""
-    - [🎬 YouTube Original Video]({YOUTUBE_URL})
-    - [🎖️ Moylough IRA Activity Report](https://www.militaryarchives.ie/en/online-collections/military-service-pensions-collection-1916-1923/brigade-activity-reports/operations/activity-in-moylough-galway)
-    - [📋 Mountbellew Coy. Roll (RO/265)](http://mspcsearch.militaryarchives.ie/docs/files//PDF_Membership/8/RO%2060%20-%20611/MA-MSPC-RO-265.pdf)
-    - [📋 Ballygar & Ahascragh Roll (RO/267)](http://mspcsearch.militaryarchives.ie/docs/files/PDF_Membership/8/MA-MSPC-RO-267.pdf)
-    - [📋 Tuam & Mountbellew Garrisons (RO/273)](http://mspcsearch.militaryarchives.ie/docs/files//PDF_Membership/8/RO%2060%20-%20611/MA-MSPC-RO-273.pdf)
-    - [📇 1901 & 1911 Census of Ireland](http://www.census.nationalarchives.ie/)
-    """
-)
+
 
 # ---------------------------------------------------------------------------
 # IRISH TRICOLOUR ACCENT & HERO BANNER (USING SLIDE #23 AS THUMBNAIL)
@@ -1752,26 +1741,6 @@ welcome_strip_html = (
 )
 st.markdown(welcome_strip_html, unsafe_allow_html=True)
 
-features_hub_html = (
-    f'<div class="sleek-card" id="archive-features-hub" style="padding:0.85rem 1.15rem;">'
-    f'<div style="font-family:Lora,Georgia,serif;font-weight:700;font-size:0.95rem;color:#113829;margin-bottom:0.45rem;">'
-    f'Archive Features &amp; Direct Sections'
-    f'</div>'
-    f'<div class="link-grid" style="margin-top:0;">'
-    f'<a class="ext-link-btn" href="#live-synced-transcript">Live Synced Transcript</a>'
-    f'<a class="ext-link-btn" href="#edit-transcript-section">Edit Transcript &amp; Context</a>'
-    f'<a class="ext-link-btn" href="#mannion-family-tree-section">Mannion Family Tree</a>'
-    f'<a class="ext-link-btn" href="#map-and-timeline-section">East Galway Map &amp; Timeline</a>'
-    f'<a class="ext-link-btn" href="#family-slideshow-section">Family Photo Slideshow</a>'
-    f'<a class="ext-link-btn" href="#military-archives-section">Military Archives Dossiers</a>'
-    f'<a class="ext-link-btn" href="#fact-check-section">Historical Fact-Check</a>'
-    f'<a class="ext-link-btn" href="#dialect-key-section">East Galway Dialect Key</a>'
-    f'<a class="ext-link-btn" href="#community-notes-section">Community Notes</a>'
-    f'<a class="ext-link-btn" href="{YOUTUBE_URL}" target="_blank">YouTube Recording &#8599;</a>'
-    f'</div></div>'
-)
-st.markdown(features_hub_html, unsafe_allow_html=True)
-
 # ---------------------------------------------------------------------------
 # PERSISTENT SYNCHRONIZED AUDIO PLAYER (ALWAYS ACCESSIBLE AT TOP)
 # ---------------------------------------------------------------------------
@@ -1788,14 +1757,25 @@ with st.expander("🎬 Open Embedded Video Player (Local MP4 or YouTube)", expan
     else:
         st.video(YOUTUBE_URL, start_time=st.session_state.audio_start_sec)
 
+# Working quick-jump links under audio & above transcript (same-page sections that are always mounted)
+under_audio_links_html = (
+    '<div class="link-grid" style="margin:0.25rem 0 0.75rem 0;">'
+    '<a class="ext-link-btn" href="#live-synced-transcript">Live Transcript</a>'
+    '<a class="ext-link-btn" href="#edit-transcript-section">Edit Transcript &amp; Context</a>'
+    '<a class="ext-link-btn" href="#community-notes-section">Community Notes</a>'
+    '</div>'
+)
+st.markdown(under_audio_links_html, unsafe_allow_html=True)
+
 # ---------------------------------------------------------------------------
-# TOP NAVIGATION TABS (MOBILE-SCROLLABLE)
+# TOP NAVIGATION TABS (ALL MAJOR ARCHIVE FEATURES)
 # ---------------------------------------------------------------------------
-tab_transcript, tab_map, tab_slides, tab_archives, tab_factcheck, tab_dialect = st.tabs(
+tab_transcript, tab_map, tab_slides, tab_tree, tab_archives, tab_factcheck, tab_dialect = st.tabs(
     [
         "📜 Live Synced Transcript",
         "🗺️ Map & Timeline",
         "🖼️ Family Photo Slideshow",
+        "🌳 Mannion Family Tree",
         "🎖️ Military Archives",
         "🔍 Historical Fact-Check",
         "🗣️ Dialect Key",
@@ -1807,7 +1787,17 @@ tab_transcript, tab_map, tab_slides, tab_archives, tab_factcheck, tab_dialect = 
 # ===========================================================================
 with tab_transcript:
     st.markdown('<div id="live-synced-transcript"></div>', unsafe_allow_html=True)
-    st.subheader("Live Auto-Scrolling Oral History Transcript")
+    tx_hdr_col, tx_btn_col = st.columns([3.5, 1.1])
+    with tx_hdr_col:
+        st.subheader("Live Auto-Scrolling Oral History Transcript")
+    with tx_btn_col:
+        st.markdown("<div style='height:8px;'></div>", unsafe_allow_html=True)
+        if st.button("⏸ Pause / ▶ Play", key="top_tx_pause_play", **compat_stretch_kwarg()):
+            components.html(
+                "<script>(function(){try{const a=window.parent.document.querySelectorAll('audio');if(a&&a[0]){if(a[0].paused)a[0].play();else a[0].pause();}}catch(e){}})();</script>",
+                height=0,
+                width=0,
+            )
     st.markdown(
         """
         <div class="context-banner">
@@ -2756,6 +2746,26 @@ with tab_slides:
                         if st.button(f"Open Slide #{idx + 1}", key=f"thumb_{idx}", **compat_stretch_kwarg()):
                             st.session_state.slide_idx = idx
                             st.rerun()
+
+# ===========================================================================
+# TAB 3B: MANNION FAMILY & GENEALOGY TREE (1766–1982)
+# ===========================================================================
+with tab_tree:
+    st.markdown('<div id="mannion-family-tree-section"></div>', unsafe_allow_html=True)
+    st.subheader("Mannion & Higgins Family Genealogy (c. 1766–1982)")
+    st.markdown(
+        "<div class='context-banner'>"
+        "<strong>Genealogical Context:</strong> Traced by Pat Mannion (b. 1893) and nephew Paul Mannion on New Year's Day 1982 "
+        "in Annaghmore West, Parish of Moylough—spanning the 1829 Ahascragh headstone of Thomas Mannion and Bridget Gavin, "
+        "the battering-ram evictions in Annaghmore East, marriage to Margaret Higgins of Coolkeen (Kilkerrin), "
+        "and siblings who emigrated to Pittsburgh, Philadelphia, New York, and England."
+        "</div>",
+        unsafe_allow_html=True,
+    )
+    if render_family_tree is not None:
+        render_family_tree("dedicated_tab_tree")
+    else:
+        st.info("Family tree module (`family_tree.py`) not found in the archive folder.")
 
 # ===========================================================================
 # TAB 4: IRISH MILITARY ARCHIVES DOSSIERS + HISTORICAL CONTEXT
