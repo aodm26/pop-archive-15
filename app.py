@@ -4,8 +4,13 @@ import os
 import urllib.request
 from datetime import datetime
 import pandas as pd
+import logging
+import warnings
 import streamlit as st
 import streamlit.components.v1 as components
+
+warnings.filterwarnings("ignore", message=".*use_container_width.*")
+logging.getLogger("streamlit").setLevel(logging.ERROR)
 
 # ---------------------------------------------------------------------------
 # PAGE CONFIGURATION & LOCAL DIRECTORY PATHS
@@ -38,7 +43,13 @@ st.set_page_config(
 )
 
 YOUTUBE_URL = "https://youtu.be/rCW7Jl41YdQ"
+GDRIVE_AUDIO_FILE_ID = "1oGdKpch07Bm8IdyIN0LZO8_s-1K1XfLG"
+GDRIVE_AUDIO_VIEW_URL = f"https://drive.google.com/file/d/{GDRIVE_AUDIO_FILE_ID}/view?usp=sharing"
+GDRIVE_AUDIO_DIRECT_URL = f"https://drive.google.com/uc?export=download&id={GDRIVE_AUDIO_FILE_ID}"
+GDRIVE_AUDIO_PREVIEW_URL = f"https://drive.google.com/file/d/{GDRIVE_AUDIO_FILE_ID}/preview"
+GIT_AUDIO_FILE = os.path.join(BASE_DIR, "pat_archive_git.mp3")
 CLEANED_AUDIO_FILE = os.path.join(BASE_DIR, "pat_cleaned_balanced.mp3")
+GDRIVE_CACHED_AUDIO_FILE = os.path.join(BASE_DIR, "ref_images", "pat_archive_gdrive.mp3")
 RAW_AUDIO_FILE = os.path.join(BASE_DIR, "improved.mp3")
 SINGING_REF_FILE = os.path.join(BASE_DIR, "pat_singing_reference.wav")
 LOCAL_VIDEO_FILE = os.path.join(BASE_DIR, "source_video.mp4")
@@ -73,8 +84,8 @@ def seconds_to_timestamp(sec: int) -> str:
 
 
 def compat_stretch_kwarg() -> dict:
-    """Return Streamlit container width kwarg compatible across versions."""
-    return {"use_container_width": True}
+    """Return Streamlit container width kwarg using width='stretch'."""
+    return {"width": "stretch"}
 
 
 def get_file_size_mb(path: str) -> str:
@@ -83,6 +94,61 @@ def get_file_size_mb(path: str) -> str:
         size_mb = os.path.getsize(path) / (1024 * 1024)
         return f"{size_mb:.1f} MB"
     return "Not found"
+
+
+def fetch_gdrive_audio_if_needed(dest_path: str = GDRIVE_CACHED_AUDIO_FILE) -> str | None:
+    """
+    Download and cache the shared Google Drive audio file locally (handling Google Drive's
+    large-file confirmation token) so HTML5 <audio> seeking & live transcript sync work smoothly.
+    """
+    if os.path.exists(dest_path) and os.path.getsize(dest_path) > 100_000:
+        return dest_path
+
+    import http.cookiejar
+    import re as _re
+
+    cj = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+    opener.addheaders = [("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) EastGalwayArchive/1.0")]
+
+    base_url = f"https://drive.google.com/uc?export=download&id={GDRIVE_AUDIO_FILE_ID}"
+    try:
+        with opener.open(base_url, timeout=20) as resp:
+            ctype = resp.headers.get("Content-Type", "").lower()
+            if "text/html" not in ctype:
+                with open(dest_path, "wb") as out:
+                    while True:
+                        chunk = resp.read(1024 * 512)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                if os.path.exists(dest_path) and os.path.getsize(dest_path) > 100_000:
+                    return dest_path
+            else:
+                html_body = resp.read().decode("utf-8", errors="ignore")
+                confirm_match = _re.search(r'name="confirm"\s+value="([^"]+)"', html_body)
+                uuid_match = _re.search(r'name="uuid"\s+value="([^"]+)"', html_body)
+                if confirm_match:
+                    confirm_val = confirm_match.group(1)
+                    dl_url = f"https://drive.usercontent.google.com/download?id={GDRIVE_AUDIO_FILE_ID}&export=download&confirm={confirm_val}"
+                    if uuid_match:
+                        dl_url += f"&uuid={uuid_match.group(1)}"
+                    with opener.open(dl_url, timeout=30) as resp2:
+                        with open(dest_path, "wb") as out:
+                            while True:
+                                chunk = resp2.read(1024 * 512)
+                                if not chunk:
+                                    break
+                                out.write(chunk)
+                    if os.path.exists(dest_path) and os.path.getsize(dest_path) > 100_000:
+                        return dest_path
+    except Exception:
+        if os.path.exists(dest_path):
+            try:
+                os.remove(dest_path)
+            except OSError:
+                pass
+    return None
 
 
 def get_image_data_uri(image_path: str) -> str:
@@ -124,6 +190,89 @@ def save_image_annotation(image_key: str, title: str, category: str, visual_deta
         json.dump(annotations, f, indent=2, ensure_ascii=False)
 
 
+DEFAULT_TRANSCRIPT_EDITS = [
+    {
+        "timestamp": "00:15:25",
+        "speaker": "Pat Mannion",
+        "suggested_text": "No, they were down there abroad, and they were ambushed at Marles—at the graveyard, where they had ambushers, and we had bad rifles, we had none. We were there on the public road, and firing! Like a shooting range, they fired on the lorry, and they got nothing. The Tans jumped off the lorry and there was only a big drain off the side of the road, and they were safe in it.",
+        "historical_note": "Ref: Ambush at Marles (Marless, near Moylough) graveyard & Military Archives MSPC Operation Record 'Activity in Moylough, Galway'.",
+        "submitted_by": "Community Contributor",
+        "applied": True,
+        "submitted_at": "2026-12-15 06:28",
+        "original_text": "No, they were down on the main road, and they were ambushed at Moylough—at the graveyard, where they had ambushers, and we had bad rifles, we had none. We were there on the public road, and firing! Like a shooting range, they fired on the lorry, and they got nothing. The Tans jumped off the lorry and there was only a big drain off the side of the road, and they were safe in it."
+    },
+    {
+        "timestamp": "00:08:35",
+        "speaker": "Pat Mannion",
+        "suggested_text": "Was there another? We did a second one and tried to take it over one night. And one man went somewhere for petrol—there was no petrol in Moylough—and he came back with none. We wanted the petrol to set fire to the shed at the back of the barracks, where there wouldn't be water, so they'd come out and we'd see them. And the men were going to be in the wall, and we were to break out the front door, rush in, and get the arms. That's what we wanted. And we failed in that too.",
+        "historical_note": "Ref: Second IRA night raid on Mountbellew Barracks (see Mountbellew Co. Roll MA/MSPC/RO/265, Capt. John Clancy of Moylough).",
+        "submitted_by": "Community Contributor",
+        "applied": True,
+        "submitted_at": "2026-12-15 06:23",
+        "original_text": "Was there another? We did a second one and tried to take it over one night. And one man went somewhere for petrol—there was no petrol in Moylough—and he came back with two tins. We wanted the petrol to set fire to the shed at the back of the barracks, where there wouldn't be water, so they'd come out and we'd see them. And the men were going to be in the wall, and we were to break out the front door, rush in, and get the arms. That's what we wanted. And we failed in that too."
+    },
+    {
+        "timestamp": "00:04:33",
+        "speaker": "Pat Mannion",
+        "suggested_text": "However, they were coming out to Hughes's [pub] to have a drink, and we were arresting them and we put them in two garages. Two more would come out in maybe ten minutes' time, and we’d arrest them and put them in. And the men in the barracks thought they were having a great night outside! Two more came, and two more in, and finally we had about fourteen in the garage. And the station had gotten very weak at that time.",
+        "historical_note": "Ref: Mountbellew town disarmament/arrest operation targeting RIC and Black and Tans outside Hughes's pub.",
+        "submitted_by": "Community Contributor",
+        "applied": True,
+        "submitted_at": "2026-12-15 06:21",
+        "original_text": "However, they were coming out to Hughes's [pub] to have a drink, and we were rushing them and we put them in two garages. Two more would come out in maybe ten minutes' time, and we’d rush them and put them in. And the men in the barracks thought they were having a great night outside! Two more came, and two more in, and finally we had about fourteen in the garage. And the station had gotten very weak at that time."
+    },
+    {
+        "timestamp": "00:04:01",
+        "speaker": "Pat Mannion",
+        "suggested_text": "Every man in it voted for the treaty as it stood, on condition they’d get arms to fight. Well, after a month or maybe two, the whole brigade gathered at Mountbellew, and there wasn't room for them in the streets. And Mountbellew barracks had a strong garrison at that time—the RIC, the Black and Tans—they were very strong, too strong for us.",
+        "historical_note": "Ref: Mountbellew RIC Barracks garrison (see RIC Compensation Claimants Register for Mountbellew 2nd District Inspector & constables).",
+        "submitted_by": "Community Contributor",
+        "applied": True,
+        "submitted_at": "2026-12-15 06:19",
+        "original_text": "Every man in his own part of the country as it stood, on condition they’d get arms to fight. Well, after a month or maybe two, the whole brigade gathered at Mountbellew, and there was a lot of room for them in the streets. And Mountbellew barracks had a strong garrison at that time—the RIC, the Black and Tans—they were very strong, too strong for us."
+    },
+    {
+        "timestamp": "00:02:05",
+        "speaker": "Pat Mannion",
+        "suggested_text": "We got inside a forward wall, and of course, the back of the barracks... [overlapping radio/tape bleed: *I hate this* 'Choo-Choo Ch'Boogie'] ...six foot, maybe seven, and we all went in a few rooms a few guns, that's all we had, a few shotguns.",
+        "historical_note": "",
+        "submitted_by": "Community Contributor",
+        "applied": True,
+        "submitted_at": "2026-12-15 06:18",
+        "original_text": "We got inside a forward wall, and of course, the back of the barracks... [overlapping radio/tape bleed: 'Choo-Choo Ch'Boogie'] ...six, maybe seven, and we all went in a few rooms—that's all we had, a few shotguns."
+    },
+    {
+        "timestamp": "00:01:30",
+        "speaker": "Pat Mannion",
+        "suggested_text": "1922 then came along. We walked from here to Mountbellew, and we pulled up at Frankie Brogan’s house at the bridge, and met all our companions. And that house was occupied over by Joey Egan. We went down the back, crossed walls and through gardens. The night was dark, just pitch—you wouldn't see a hand before you, within a yard of you.",
+        "historical_note": "Ref: Mobilization toward Mountbellew via Frankie Brogan's house at the bridge and Joey Egan's house (cf. MSP34REF2780).",
+        "submitted_by": "Community Contributor",
+        "applied": True,
+        "submitted_at": "2026-12-15 06:15",
+        "original_text": "Crown troops [soldiers] then came along. We walked from Athenry to Mountbellew, and we pulled up at Frankie Brogan’s house at the bridge, and met all our companions. And that house was occupied over by Joey Egan. We went down the back, crossed walls and through gardens. The night was dark, just pitch—you wouldn't see a hand before you, within a yard of you."
+    },
+    {
+        "timestamp": "00:00:47",
+        "speaker": "Pat Mannion",
+        "suggested_text": "We had our own country, and we stood up and fought against it. And we were never united, and never since—because what is that saying? And the Tans came over, and you’re walking on the road, they’d pick you up, throw you up into a lorry, telling you something, and fire—shoot you—and then they’d say you were trying to escape.",
+        "historical_note": "Ref: Summary shootings of suspects 'shot while trying to escape' during the 1920–1921 martial law period.",
+        "submitted_by": "Community Contributor",
+        "applied": True,
+        "submitted_at": "2026-12-15 06:15",
+        "original_text": "We had our own country, and we stood up and fought against it. And we were never too numerous, we were never too strong—because what is that saying? Any time they moved over, and you’re walking on the road, they’d pick you up, throw you up into a lorry, telling you something, and fire—shoot you—and then they’d say you were trying to escape."
+    },
+    {
+        "timestamp": "00:00:47",
+        "speaker": "Pat Mannion",
+        "suggested_text": "We had our own country, and we stood up and fought against it. And we were never united, and never since—because what is that saying? Any the Tans came over, and you’re walking on the road, they’d pick you up, throw you up into a lorry, telling you something, and fire—shoot you—and then they’d say you were trying to escape.",
+        "historical_note": "Ref: Summary shootings of suspects 'shot while trying to escape' during the 1920–1921 martial law period.",
+        "submitted_by": "Community Contributor",
+        "applied": True,
+        "submitted_at": "2026-12-15 06:13",
+        "original_text": "We had our own country, and we stood up and fought against it. And we were never too numerous, we were never too strong—because what is that saying? Any time they moved over, and you’re walking on the road, they’d pick you up, throw you up into a lorry, telling you something, and fire—shoot you—and then they’d say you were trying to escape."
+    }
+]
+
 def load_transcript_suggestions() -> list:
     """Load user-submitted transcript corrections and suggestions."""
     if os.path.exists(TRANSCRIPT_SUGGESTIONS_FILE):
@@ -131,8 +280,8 @@ def load_transcript_suggestions() -> list:
             with open(TRANSCRIPT_SUGGESTIONS_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except (json.JSONDecodeError, OSError):
-            return []
-    return []
+            return list(DEFAULT_TRANSCRIPT_EDITS)
+    return list(DEFAULT_TRANSCRIPT_EDITS)
 
 
 def save_transcript_suggestion(
@@ -867,10 +1016,10 @@ TRANSCRIPT_SECTIONS = {
         ),
         "dialogue": [
             ("00:00:11", "Family (Preamble)", "You look it up on your signs. Show you the way to go. Show you where to go—many miles. Signs—S-I-G-N. Let's look it up under what it says in the question. Whatever it says in the question.", "Tape preamble recorded prior to Pat Mannion's interview."),
-            ("00:00:47", "Pat Mannion", "We had our own country, and we stood up and fought against it. And we were never too numerous, we were never too strong—because what is that saying? Any time they moved over, and you’re walking on the road, they’d pick you up, throw you up into a lorry, telling you something, and fire—shoot you—and then they’d say you were trying to escape.", "Ref: Summary shootings of suspects 'shot while trying to escape' during the 1920–1921 martial law period."),
+            ("00:00:47", "Pat Mannion", "We had our own country, and we stood up and fought against it. And we were never united, and never since—because what is that saying? And the Tans came over, and you’re walking on the road, they’d pick you up, throw you up into a lorry, telling you something, and fire—shoot you—and then they’d say you were trying to escape.", "Ref: Summary shootings of suspects 'shot while trying to escape' during the 1920–1921 martial law period."),
             ("00:01:28", "Interviewer", "Are they from here?", ""),
-            ("00:01:30", "Pat Mannion", "Crown troops [soldiers] then came along. We walked from Athenry to Mountbellew, and we pulled up at Frankie Brogan’s house at the bridge, and met all our companions. And that house was occupied over by Joey Egan. We went down the back, crossed walls and through gardens. The night was dark, just pitch—you wouldn't see a hand before you, within a yard of you.", "Ref: Easter Week 1916 mobilization of the Galway Volunteers (Western Division under Liam Mellows) marching from Athenry toward Mountbellew (cf. MSP34REF2780)."),
-            ("00:02:05", "Pat Mannion", "We got inside a forward wall, and of course, the back of the barracks... [overlapping radio/tape bleed: 'Choo-Choo Ch'Boogie'] ...six, maybe seven, and we all went in a few rooms—that's all we had, a few shotguns.", ""),
+            ("00:01:30", "Pat Mannion", "1922 then came along. We walked from here to Mountbellew, and we pulled up at Frankie Brogan’s house at the bridge, and met all our companions. And that house was occupied over by Joey Egan. We went down the back, crossed walls and through gardens. The night was dark, just pitch—you wouldn't see a hand before you, within a yard of you.", "Ref: Mobilization toward Mountbellew via Frankie Brogan's house at the bridge and Joey Egan's house (cf. MSP34REF2780)."),
+            ("00:02:05", "Pat Mannion", "We got inside a forward wall, and of course, the back of the barracks... [overlapping radio/tape bleed: *I hate this* 'Choo-Choo Ch'Boogie'] ...six foot, maybe seven, and we all went in a few rooms a few guns, that's all we had, a few shotguns.", ""),
             ("00:02:43", "Interviewer", "Into the barracks, is it?", ""),
             ("00:02:44", "Pat Mannion", "The barracks in Mountbellew. And the O/C [Officer Commanding] withdrew. He said, 'We’ll lose all our men if we open fire at the back of the barracks.'", ""),
             ("00:02:59", "Interviewer", "You’d lose all your men, or they would?", ""),
@@ -879,8 +1028,8 @@ TRANSCRIPT_SECTIONS = {
             ("00:03:44", "Interviewer", "Green, is it?", ""),
             ("00:03:45", "Pat Mannion", "Mhm. And every man in his own part of the country as it was, to get arms, to fight, and continue the fight.", ""),
             ("00:03:58", "Interviewer", "And did you vote for the Treaty?", ""),
-            ("00:04:01", "Pat Mannion", "Every man in his own part of the country as it stood, on condition they’d get arms to fight. Well, after a month or maybe two, the whole brigade gathered at Mountbellew, and there was a lot of room for them in the streets. And Mountbellew barracks had a strong garrison at that time—the RIC, the Black and Tans—they were very strong, too strong for us.", "Ref: Mountbellew RIC Barracks garrison (see RIC Compensation Claimants Register for Mountbellew 2nd District Inspector & constables)."),
-            ("00:04:33", "Pat Mannion", "However, they were coming out to Hughes's [pub] to have a drink, and we were rushing them and we put them in two garages. Two more would come out in maybe ten minutes' time, and we’d rush them and put them in. And the men in the barracks thought they were having a great night outside! Two more came, and two more in, and finally we had about fourteen in the garage. And the station had gotten very weak at that time.", "Ref: Mountbellew town disarmament operation targeting off-duty RIC and Black and Tans outside Hughes's pub."),
+            ("00:04:01", "Pat Mannion", "Every man in it voted for the treaty as it stood, on condition they’d get arms to fight. Well, after a month or maybe two, the whole brigade gathered at Mountbellew, and there wasn't room for them in the streets. And Mountbellew barracks had a strong garrison at that time—the RIC, the Black and Tans—they were very strong, too strong for us.", "Ref: Mountbellew RIC Barracks garrison (see RIC Compensation Claimants Register for Mountbellew 2nd District Inspector & constables)."),
+            ("00:04:33", "Pat Mannion", "However, they were coming out to Hughes's [pub] to have a drink, and we were arresting them and we put them in two garages. Two more would come out in maybe ten minutes' time, and we’d arrest them and put them in. And the men in the barracks thought they were having a great night outside! Two more came, and two more in, and finally we had about fourteen in the garage. And the station had gotten very weak at that time.", "Ref: Mountbellew town disarmament/arrest operation targeting RIC and Black and Tans outside Hughes's pub."),
             ("00:05:17", "Pat Mannion", "And I don't know what happened, that they never attacked the barracks—the headmen didn't. They didn't fire a shot or approach the barracks; they went. I don't know what happened.", ""),
             ("00:05:34", "Interviewer", "Was it the Black and Tans that were in the barracks?", ""),
             ("00:05:36", "Pat Mannion", "Yes.", ""),
@@ -893,7 +1042,7 @@ TRANSCRIPT_SECTIONS = {
             ("00:07:56", "Pat Mannion", "We retreated down to Brannelly’s shop in the car. And what saved us was the footpath outside Brannelly’s shop. And if they had the courage while they were pushing the machine gun around to rake the street, they’d have gotten the bunch of us there at Brannelly’s front door.", "Ref: Brannelly's shop on the main street in Mountbellew, where the raised stone kerb/footpath shielded the Volunteers from grazing machine-gun fire."),
             ("00:08:17", "Interviewer", "And was any of you killed at the barracks? You got away before the Tans opened fire on you?", ""),
             ("00:08:24", "Pat Mannion", "Well, they were firing all the time. And why not? That was the barracks they were guarding.", ""),
-            ("00:08:35", "Pat Mannion", "Was there another? We did a second one and tried to take it over one night. And one man went somewhere for petrol—there was no petrol in Moylough—and he came back with two tins. We wanted the petrol to set fire to the shed at the back of the barracks, where there wouldn't be water, so they'd come out and we'd see them. And the men were going to be in the wall, and we were to break out the front door, rush in, and get the arms. That's what we wanted. And we failed in that too.", "Ref: Second IRA night raid on Mountbellew Barracks attempting to smoke out the garrison using petrol (see Mountbellew Co. Roll MA/MSPC/RO/265, Capt. John Clancy of Moylough)."),
+            ("00:08:35", "Pat Mannion", "Was there another? We did a second one and tried to take it over one night. And one man went somewhere for petrol—there was no petrol in Moylough—and he came back with none. We wanted the petrol to set fire to the shed at the back of the barracks, where there wouldn't be water, so they'd come out and we'd see them. And the men were going to be in the wall, and we were to break out the front door, rush in, and get the arms. That's what we wanted. And we failed in that too.", "Ref: Second IRA night raid on Mountbellew Barracks (see Mountbellew Co. Roll MA/MSPC/RO/265, Capt. John Clancy of Moylough)."),
         ],
     },
     "Part 2: Anglo-Irish Treaty, Boundary Commission, Moylough Ambush & Civil War": {
@@ -954,7 +1103,7 @@ TRANSCRIPT_SECTIONS = {
             ("00:14:59", "Interviewer", "You went on the anti-Treaty side, so, in the end?", ""),
             ("00:15:02", "Pat Mannion", "Aye, I did. They were going to arrest me—because I didn't join the Free State lads. I don't know how I escaped them.", ""),
             ("00:15:23", "Interviewer", "Were the Black and Tans ever in this village?", ""),
-            ("00:15:25", "Pat Mannion", "No, they were down on the main road, and they were ambushed at Moylough—at the graveyard, where they had ambushers, and we had bad rifles, we had none. We were there on the public road, and firing! Like a shooting range, they fired on the lorry, and they got nothing. The Tans jumped off the lorry and there was only a big drain off the side of the road, and they were safe in it.", "Ref: Military Archives MSPC Operation Record 'Activity in Moylough, Galway' (ambush near Moylough graveyard on the main Galway–Ballygar–Roscommon road, N63)."),
+            ("00:15:25", "Pat Mannion", "No, they were down there abroad, and they were ambushed at Marles—at the graveyard, where they had ambushers, and we had bad rifles, we had none. We were there on the public road, and firing! Like a shooting range, they fired on the lorry, and they got nothing. The Tans jumped off the lorry and there was only a big drain off the side of the road, and they were safe in it.", "Ref: Ambush at Marles (Marless, near Moylough) graveyard & Military Archives MSPC Operation Record 'Activity in Moylough, Galway'."),
             ("00:16:01", "Interviewer", "If they met an ordinary person along the road now, how would they do? Walking?", ""),
             ("00:16:07", "Pat Mannion", "Oh, they'd beat the soul out of you—laying into you on the road, and put him in jail for six months.", ""),
             ("00:16:17", "Interviewer", "For doing nothing? And didn't they—wasn't it them that burned Cork then, and all that? And Tuam!", "Ref: The Sacking and Burning of Tuam by Black and Tans and RIC on July 20, 1920, and the Burning of Cork on December 11, 1920."),
@@ -1651,13 +1800,18 @@ st.sidebar.caption("Choose an audio track or video source below.")
 
 st.sidebar.markdown("### 🎧 Audio Recording")
 audio_track_map = {}
+if os.path.exists(GIT_AUDIO_FILE):
+    audio_track_map[f"Repo Compressed Audio ({get_file_size_mb(GIT_AUDIO_FILE)})"] = (
+        GIT_AUDIO_FILE,
+        "audio/mp3",
+    )
 if os.path.exists(CLEANED_AUDIO_FILE):
-    audio_track_map[f"Cleaned & Voice-Balanced ({get_file_size_mb(CLEANED_AUDIO_FILE)})"] = (
+    audio_track_map[f"Local Cleaned Audio ({get_file_size_mb(CLEANED_AUDIO_FILE)})"] = (
         CLEANED_AUDIO_FILE,
         "audio/mp3",
     )
 if os.path.exists(RAW_AUDIO_FILE):
-    audio_track_map[f"Original Cassette ({get_file_size_mb(RAW_AUDIO_FILE)})"] = (
+    audio_track_map[f"Local Original Cassette ({get_file_size_mb(RAW_AUDIO_FILE)})"] = (
         RAW_AUDIO_FILE,
         "audio/mp3",
     )
@@ -1667,13 +1821,16 @@ if os.path.exists(SINGING_REF_FILE):
         "audio/wav",
     )
 
-selected_audio_path = None
-selected_audio_format = "audio/mp3"
-if audio_track_map:
-    chosen_track = st.sidebar.radio("Select Audio Track:", list(audio_track_map.keys()))
-    selected_audio_path, selected_audio_format = audio_track_map[chosen_track]
-else:
-    st.sidebar.warning("No audio files found in `~/east-galway-archive/`.")
+gdrive_label = (
+    f"Google Drive Archive Audio (Cached: {get_file_size_mb(GDRIVE_CACHED_AUDIO_FILE)})"
+    if os.path.exists(GDRIVE_CACHED_AUDIO_FILE)
+    else "Google Drive Archive Audio (Cloud Stream / Cache)"
+)
+audio_track_map[gdrive_label] = ("GDRIVE_REMOTE", "audio/mp3")
+
+chosen_track = st.sidebar.radio("Select Audio Track:", list(audio_track_map.keys()), index=0)
+selected_audio_path, selected_audio_format = audio_track_map[chosen_track]
+st.sidebar.markdown(f"[Open Audio in Google Drive ↗]({GDRIVE_AUDIO_VIEW_URL})")
 
 st.sidebar.markdown("---")
 st.sidebar.markdown("### 🎬 Video Source")
@@ -1732,7 +1889,7 @@ welcome_strip_html = (
     f'Press <strong>Play</strong> on the audio bar below to follow the <strong>live auto-scrolling transcript</strong> (or tap any line to jump straight to that moment). '
     f'Use the tabs or direct links below to explore the map, family tree, photo slideshow, or edit transcript lines.'
     f'<div class="link-grid">'
-    f'<a class="ext-link-btn" href="{YOUTUBE_URL}" target="_blank">YouTube Original &#8599;</a>'
+    f'<a class="ext-link-btn" href="{YOUTUBE_URL}" target="_blank">YouTube Original &#8599;</a><a class="ext-link-btn" href="{GDRIVE_AUDIO_VIEW_URL}" target="_blank">Google Drive Audio &#8599;</a>'
     f'<a class="ext-link-btn" href="https://www.militaryarchives.ie/en/online-collections/military-service-pensions-collection-1916-1923/brigade-activity-reports/operations/activity-in-moylough-galway" target="_blank">Moylough Activity &#8599;</a>'
     f'<a class="ext-link-btn" href="http://mspcsearch.militaryarchives.ie/docs/files//PDF_Membership/8/RO%2060%20-%20611/MA-MSPC-RO-265.pdf" target="_blank">Mountbellew Roll (RO/265) &#8599;</a>'
     f'<a class="ext-link-btn" href="http://mspcsearch.militaryarchives.ie/docs/files/PDF_Membership/8/MA-MSPC-RO-267.pdf" target="_blank">Ballygar Roll (RO/267) &#8599;</a>'
@@ -1742,14 +1899,32 @@ welcome_strip_html = (
 st.markdown(welcome_strip_html, unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------------
-# PERSISTENT SYNCHRONIZED AUDIO PLAYER (ALWAYS ACCESSIBLE AT TOP)
+# PERSISTENT SYNCHRONIZED AUDIO PLAYER (LOCAL OR GOOGLE DRIVE REFERENCE)
 # ---------------------------------------------------------------------------
-if selected_audio_path and os.path.exists(selected_audio_path):
+if selected_audio_path == "GDRIVE_REMOTE":
+    cached_drive_path = None
+    if os.path.exists(GDRIVE_CACHED_AUDIO_FILE) and os.path.getsize(GDRIVE_CACHED_AUDIO_FILE) > 100_000:
+        cached_drive_path = GDRIVE_CACHED_AUDIO_FILE
+    else:
+        with st.spinner("Fetching archive audio from Google Drive (cached locally after first load)..."):
+            cached_drive_path = fetch_gdrive_audio_if_needed(GDRIVE_CACHED_AUDIO_FILE)
+
+    if cached_drive_path and os.path.exists(cached_drive_path):
+        st.audio(cached_drive_path, format="audio/mp3", start_time=st.session_state.audio_start_sec)
+    else:
+        st.info(
+            f"Streaming directly via Google Drive reference ([Open in Google Drive ↗]({GDRIVE_AUDIO_VIEW_URL})). "
+            "If browser playback is restricted by Drive quota, use the embedded preview below."
+        )
+        st.audio(GDRIVE_AUDIO_DIRECT_URL, format="audio/mp3", start_time=st.session_state.audio_start_sec)
+        with st.expander("Open Google Drive Embedded Audio Player", expanded=False):
+            components.iframe(GDRIVE_AUDIO_PREVIEW_URL, height=90)
+elif selected_audio_path and os.path.exists(selected_audio_path):
     is_ref_clip = selected_audio_path == SINGING_REF_FILE
     start_sec = 0 if is_ref_clip else st.session_state.audio_start_sec
     st.audio(selected_audio_path, format=selected_audio_format, start_time=start_sec)
 else:
-    st.warning("Audio file not found in `~/east-galway-archive/`. Place `pat_cleaned_balanced.mp3` or `improved.mp3` in the folder.")
+    st.warning("Audio file not found locally. Switch to Google Drive Archive Audio in the sidebar.")
 
 with st.expander("🎬 Open Embedded Video Player (Local MP4 or YouTube)", expanded=False):
     if video_source_mode.startswith("Local") and os.path.exists(LOCAL_VIDEO_FILE):
@@ -2117,13 +2292,19 @@ with tab_transcript:
                 const spkClass = item.speaker.includes("Pat Mannion") ? "spk-pat" : "spk-other";
                 const refHtml = item.ref ? `<br/><span class="hist-note">📚 ${{item.ref}}</span>` : "";
 
-                row.innerHTML = `<a class="line-edit-link" href="#edit-transcript-section" target="_parent" title="Edit this line or historical context">Edit Context</a><span class="ts-pill">▶ ${{item.ts}}</span><span class="${{spkClass}}">${{item.speaker}}:</span> ${{item.text}}${{refHtml}}`;
+                row.innerHTML = `<a class="line-edit-link" href="?edit_ts=${{encodeURIComponent(item.ts)}}#edit-transcript-section" target="_parent" title="Edit this line or historical context">Edit Context</a><span class="ts-pill">▶ ${{item.ts}}</span><span class="${{spkClass}}">${{item.speaker}}:</span> ${{item.text}}${{refHtml}}`;
 
                 const editLink = row.querySelector(".line-edit-link");
                 if (editLink) {{
                     editLink.addEventListener("click", (e) => {{
                         e.stopPropagation();
-                        scrollToParentEditor(e);
+                        e.preventDefault();
+                        try {{
+                            const baseUrl = window.parent.location.href.split("?")[0].split("#")[0];
+                            window.parent.location.href = `${{baseUrl}}?edit_ts=${{encodeURIComponent(item.ts)}}#edit-transcript-section`;
+                        }} catch (err) {{
+                            scrollToParentEditor(e);
+                        }}
                     }});
                 }}
 
@@ -2146,7 +2327,7 @@ with tab_transcript:
                 }} catch (e) {{}}
                 try {{
                     const localAudios = document.querySelectorAll("audio");
-                    return localAudios.length > 0 ? localAudios[0] : null;
+                    return localAudios.length > 0 ? localAudios[0] : None;
                 }} catch (e) {{
                     return null;
                 }}
@@ -2210,11 +2391,42 @@ with tab_transcript:
             "Select any timestamped line below to listen to that exact audio clip, edit the speaker, transcript text, "
             "or historical note, and save your correction directly to `transcript_suggestions.json`."
         )
+        # Resolve pre-selected timestamp from query param (?edit_ts=HH:MM:SS) if user clicked 'Edit Context' on a row
+        qp_edit_ts = ""
+        try:
+            qp_val = st.query_params.get("edit_ts", "")
+            qp_edit_ts = qp_val[0] if isinstance(qp_val, list) else str(qp_val or "")
+        except Exception:
+            try:
+                qp_dict = st.experimental_get_query_params()
+                qp_edit_ts = (qp_dict.get("edit_ts") or [""])[0]
+            except Exception:
+                qp_edit_ts = ""
+
+        default_edit_idx = 0
+        if qp_edit_ts:
+            for opt_i, opt_str in enumerate(all_ts_options):
+                if opt_str.startswith(qp_edit_ts + " —"):
+                    default_edit_idx = opt_i
+                    break
+
         sug_col1, sug_col2 = st.columns([1.25, 1.0])
         with sug_col1:
-            chosen_ts_label = st.selectbox("1. Select Line to Edit (by Timestamp):", all_ts_options)
+            chosen_ts_label = st.selectbox(
+                "1. Select Line to Edit (by Timestamp):",
+                all_ts_options,
+                index=default_edit_idx,
+            )
             chosen_ts = chosen_ts_label.split(" — ")[0].strip()
             curr_spk, curr_txt, curr_ref = ts_lookup.get(chosen_ts, ("Pat Mannion", "", ""))
+
+            if qp_edit_ts and qp_edit_ts == chosen_ts:
+                st.info(f"Editing passage at **[{chosen_ts}]** ({curr_spk})")
+                components.html(
+                    "<script>(function(){try{setTimeout(()=>{const el=window.parent.document.getElementById('edit-transcript-section');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},250);}catch(e){}})();</script>",
+                    height=0,
+                    width=0,
+                )
 
             if st.button(f"🔊 Play Audio at [{chosen_ts}] to Verify Wording", key="play_edit_line_btn", **compat_stretch_kwarg()):
                 st.session_state.audio_start_sec = timestamp_to_seconds(chosen_ts)
@@ -2241,6 +2453,11 @@ with tab_transcript:
                             submitted_by=contributor_name,
                             apply_immediately=apply_now,
                         )
+                        try:
+                            if "edit_ts" in st.query_params:
+                                del st.query_params["edit_ts"]
+                        except Exception:
+                            pass
                         st.success(f"Saved transcript edit for [{chosen_ts}]!")
                         st.rerun()
                     else:
@@ -2462,7 +2679,7 @@ with tab_map:
                         value=custom_url,
                         placeholder="https://... or slides/frame_005.jpg",
                     )
-                    if st.form_submit_button("Save Label & Image", use_container_width=True):
+                    if st.form_submit_button("Save Label & Image", width="stretch"):
                         final_src = new_src
                         if uploaded_img is not None:
                             save_up_path = os.path.join(REF_IMG_DIR, f"custom_{img_key}_{uploaded_img.name}")
@@ -2485,7 +2702,7 @@ with tab_map:
                 for e in TIMELINE_EVENTS
             ]
         )
-        st.dataframe(sites_summary_df, use_container_width=True, hide_index=True)
+        st.dataframe(sites_summary_df, width="stretch", hide_index=True)
 
     with st.expander("⚔️ Complete Period Uniforms, Medals & Weapons Reference Showcase (1916–1923)", expanded=False):
         st.markdown(
@@ -2569,7 +2786,7 @@ with tab_map:
                     with s_cols[offset]:
                         st.image(
                             fetch_or_cache_wikimedia_image(c_file, s_lbl, custom_override=s_url, category=s_cat),
-                            use_container_width=True,
+                            width="stretch",
                         )
                         st.markdown(
                             f'<div class="image-label-bar" style="font-size:0.81rem;">'
@@ -2592,7 +2809,7 @@ with tab_map:
                                     key=f"up_sc_{s_key}",
                                 )
                                 sc_src = st.text_input("Or URL/Path:", value=s_url)
-                                if st.form_submit_button("Save", use_container_width=True):
+                                if st.form_submit_button("Save", width="stretch"):
                                     final_sc_src = sc_src
                                     if sc_up is not None:
                                         sc_path = os.path.join(REF_IMG_DIR, f"custom_{s_key}_{sc_up.name}")
@@ -2683,7 +2900,7 @@ with tab_slides:
             st.rerun()
     with nav_feat:
         if total_slides >= 23:
-            if st.button("⭐ Slide #23", use_container_width=True, help="Jump to featured thumbnail Slide #23"):
+            if st.button("⭐ Slide #23", width="stretch", help="Jump to featured thumbnail Slide #23"):
                 st.session_state.slide_idx = 22
                 st.rerun()
 
@@ -2721,7 +2938,7 @@ with tab_slides:
                 value=current_slide["visual_details"],
                 height=140,
             )
-            if st.form_submit_button("💾 Save Slide Correction", use_container_width=True):
+            if st.form_submit_button("💾 Save Slide Correction", width="stretch"):
                 save_image_annotation(current_slide["key"], edited_label, edited_cat, edited_details)
                 st.success(f"Saved label for {current_slide['filename']}!")
                 st.rerun()
@@ -2908,7 +3125,7 @@ with fb_col_form:
             placeholder="Share feedback, family history, or local memories...",
             height=115,
         )
-        submitted = st.form_submit_button("Post Feedback", use_container_width=True)
+        submitted = st.form_submit_button("Post Feedback", width="stretch")
         if submitted:
             if visitor_comment.strip():
                 save_comment(visitor_name, visitor_location, visitor_comment)
