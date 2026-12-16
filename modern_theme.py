@@ -12,11 +12,14 @@ def apply_modern_theme():
     .timeline-detail-card,.context-banner,.archive-dossier-box,.comment-card,.welcome-strip{
       border-radius:var(--r);
       box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -12px rgba(0,0,0,.12)}
-    button[data-baseweb="tab"]{border-radius:999px!important;margin-right:6px;padding:6px 14px}
+    button[data-baseweb="tab"]{border-radius:999px!important;margin-right:6px;padding:6px 14px;
+      background:#F4F3EE!important;color:#113829!important;opacity:1!important}
     button[data-baseweb="tab"][aria-selected="true"]{background:var(--dk)!important;color:#FFFFFF!important}
+    button[data-baseweb="tab"][aria-selected="true"] *{color:#FFFFFF!important}
     div[data-baseweb="tab-highlight"],div[data-baseweb="tab-border"]{display:none}
-    .stButton>button{border-radius:999px;border:1px solid var(--gold);transition:all .15s}
-    .stButton>button:hover{background:var(--dk);color:#FFFFFF;border-color:var(--dk)}
+    .stButton>button{border-radius:10px;border:1.5px solid var(--gold);background:#FFFFFF!important;
+      color:#113829!important;transition:all .15s}
+    .stButton>button:hover{background:var(--dk)!important;color:#FFFFFF!important;border-color:var(--dk)!important}
     .stImage img{border-radius:12px}
     @media (max-width:768px){
       .stApp,.stApp [data-testid="stAppViewContainer"],.stApp [data-testid="stMain"]{
